@@ -1,0 +1,53 @@
+type User @table {
+  authId: String!
+  userType: String!
+  displayName: String!
+  email: String!
+  createdAt: Timestamp!
+  firstName: String
+  lastName: String
+  profilePictureUrl: String
+}
+
+type Course @table {
+  courseCode: String!
+  title: String!
+  description: String!
+  credits: Int!
+  createdAt: Timestamp!
+  syllabusUrl: String
+  department: String
+  faculty: User
+}
+
+type Enrollment @table(key: ["student", "course"]) {
+  student: User!
+  course: Course!
+  enrollmentDate: Date!
+  status: String!
+  createdAt: Timestamp!
+  grade: String
+}
+
+type Event @table {
+  name: String!
+  description: String!
+  startTime: Timestamp!
+  endTime: Timestamp!
+  location: String!
+  eventType: String!
+  createdAt: Timestamp!
+  imageUrl: String
+  registrationRequired: Boolean
+  maxAttendees: Int
+  organizer: User
+}
+
+type Participation @table(key: ["user", "event"]) {
+  user: User!
+  event: Event!
+  registrationDate: Date!
+  status: String!
+  createdAt: Timestamp!
+  notes: String
+}
