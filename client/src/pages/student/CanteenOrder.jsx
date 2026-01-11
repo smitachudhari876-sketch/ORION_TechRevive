@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import api from '../../services/api';
+import { useApp } from '../../context/AppContext';
+import { db } from '../../firebase';
+import { collection, addDoc, onSnapshot, query, where, orderBy } from 'firebase/firestore';
 import { Clock, ShoppingBag, AlertCircle, CheckCircle } from 'lucide-react';
 
 const MENU_ITEMS = [
@@ -11,38 +13,31 @@ const MENU_ITEMS = [
 ];
 
 const CanteenOrder = () => {
+    const { user, userData } = useApp();
     const [cart, setCart] = useState([]);
     const [pickupTime, setPickupTime] = useState('');
-    const [queueLoad, setQueueLoad] = useState(0); // in minutes
-    const [recommendation, setRecommendation] = useState(null); // { type: 'success' | 'warning', msg: '' }
+    const [queueLoad, setQueueLoad] = useState(0);
+    const [recommendation, setRecommendation] = useState(null);
     const [status, setStatus] = useState(null);
 
     useEffect(() => {
-        // Fetch current queue load from Backend
-        fetchOrders();
-        // Poll every 10 seconds for real-time queue updates
-        const interval = setInterval(fetchOrders, 10000);
-        return () => clearInterval(interval);
-    }, []);
+        // Real-time queue load monitoring
+        const q = query(
+            collection(db, 'orders'),
+            where('status', '==', 'Preparing')
+        );
 
-    const fetchOrders = async () => {
-        try {
-            const res = await api.get('/orders');
-            // Mock Calculation: Sum of prep time of all 'Preparing' orders
-            // In a real app, this would be more complex or return from backend
-            const activeOrders = res.data.filter(o => o.status === 'Preparing');
-
-            // Assume Average 5 mins remaining per active order for simplicity
-            const load = activeOrders.length * 5;
+        const unsubscribe = onSnapshot(q, (snapshot) => {
+            const load = snapshot.docs.length * 5; // Simple heuristic
             setQueueLoad(load);
-        } catch (err) {
-            console.error(err);
-        }
-    };
+        });
+
+        return () => unsubscribe();
+    }, []);
 
     const addToCart = (item) => {
         setCart([...cart, item]);
-        setRecommendation(null); // reset validation
+        setRecommendation(null);
     };
 
     const removeFromCart = (index) => {
@@ -57,28 +52,25 @@ const CanteenOrder = () => {
     const checkFeasibility = () => {
         if (cart.length === 0 || !pickupTime) return;
 
-        // Current time + Queue Load + Prep Time
         const now = new Date();
         const estReadyMinutes = queueLoad + totalPrepTime;
 
-        // Requested Pickup Time
         const [hours, minutes] = pickupTime.split(':').map(Number);
         const reqTime = new Date();
         reqTime.setHours(hours, minutes, 0);
 
-        // Diff in minutes
         const diffMs = reqTime - now;
         const diffMins = Math.floor(diffMs / 60000);
 
         if (diffMins < estReadyMinutes) {
             setRecommendation({
                 type: 'warning',
-                msg: `Too tight! Estimated wait is ${estReadyMinutes} mins (Queue: ${queueLoad}m + Prep: ${totalPrepTime}m). Choose a later time or faster items.`
+                msg: `Too tight! Estimated wait is ${estReadyMinutes} mins (Queue: ${queueLoad}m + Prep: ${totalPrepTime}m). Choose a later time.`
             });
         } else {
             setRecommendation({
                 type: 'success',
-                msg: `Visible! Your order should be ready in ~${estReadyMinutes} mins.`
+                msg: `Perfect! Your order should be ready in ~${estReadyMinutes} mins.`
             });
         }
     };
@@ -89,17 +81,21 @@ const CanteenOrder = () => {
         }
 
         try {
-            await api.post('/orders', {
+            await addDoc(collection(db, 'orders'), {
+                studentId: user.uid,
+                studentName: userData?.name || user.email,
                 items: cart.map(i => i.name),
                 pickupTime,
-                totalTime: totalPrepTime
+                totalTime: totalPrepTime,
+                status: 'Preparing',
+                createdAt: new Date().toISOString()
             });
             setStatus('placed');
             setCart([]);
             setPickupTime('');
             setRecommendation(null);
-            fetchOrders(); // update queue
         } catch (err) {
+            console.error(err);
             alert('Order failed');
         }
     };

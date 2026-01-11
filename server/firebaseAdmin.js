@@ -22,12 +22,23 @@ try {
     console.warn("WARNING: 'serviceAccountKey.json' not found or invalid.");
     console.warn("Server will start but Firebase calls will fail until configured.");
     // Mock DB for development so server doesn't crash
+    const mockCollection = {
+        add: async () => ({ id: 'mock-id' }),
+        get: async () => ({ docs: [] }),
+        doc: () => ({
+            update: async () => { },
+            get: async () => ({ exists: false, data: () => ({}) })
+        }),
+        where: function () { return this; },
+        orderBy: function () { return this; },
+        limit: function () { return this; }
+    };
     db = {
-        collection: () => ({
-            add: async () => ({ id: 'mock-id' }),
-            get: async () => ({ docs: [] }),
-            doc: () => ({ update: async () => { } })
-        })
+        collection: () => mockCollection
+    };
+    auth = {
+        verifyIdToken: async () => ({ uid: 'mock-uid' }),
+        getUser: async () => ({ uid: 'mock-uid', email: 'mock@example.com' })
     };
 }
 

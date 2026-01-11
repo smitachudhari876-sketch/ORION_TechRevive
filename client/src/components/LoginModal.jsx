@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, User, Lock, Loader2 } from 'lucide-react';
+import { useApp } from '../context/AppContext';
 
 const LoginModal = ({ isOpen, onClose, role }) => {
     const [email, setEmail] = useState('');

@@ -43,10 +43,6 @@ const Landing = () => {
         setIsModalOpen(true);
     };
 
-    const handleLogin = async (email, password) => {
-        await login(email, password);
-        // Navigation handled by useEffect
-    };
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 flex flex-col justify-center items-center p-6 relative overflow-hidden">
@@ -96,7 +92,6 @@ const Landing = () => {
             <LoginModal
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
-                onLogin={handleLogin}
                 role={selectedRole}
             />
 

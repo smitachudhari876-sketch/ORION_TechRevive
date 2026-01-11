@@ -7,6 +7,9 @@ import LeaveRequest from './LeaveRequest';
 // import TeammateFinder from './TeammateFinder'; 
 // import CanteenOrder from './CanteenOrder';
 
+import CanteenOrder from './CanteenOrder';
+import TeammateFinder from './TeammateFinder';
+
 const StudentDashboard = () => {
     const { userData, logout } = useApp();
     const navigate = useNavigate();
@@ -31,7 +34,7 @@ const StudentDashboard = () => {
                         <div className="flex items-center gap-4">
                             <div className="text-right hidden sm:block">
                                 <p className="text-sm font-semibold text-gray-900">{userData?.name || 'Student'}</p>
-                                <p className="text-xs text-gray-500">ID: {userData?.studentId || 'N/A'}</p>
+                                <p className="text-xs text-gray-500">ID: {userData?.email?.split('@')[0] || 'N/A'}</p>
                             </div>
                             <button
                                 onClick={handleLogout}
@@ -86,18 +89,14 @@ const StudentDashboard = () => {
                     )}
 
                     {activeTab === 'canteen' && (
-                        <div className="glass-card p-10 text-center animate-fade-in">
-                            <Utensils className="w-16 h-16 text-orange-200 mx-auto mb-4" />
-                            <h3 className="text-xl font-bold text-gray-800">Canteen Module</h3>
-                            <p className="text-gray-500">Feature coming in next update.</p>
+                        <div className="animate-fade-in">
+                            <CanteenOrder />
                         </div>
                     )}
 
                     {activeTab === 'teammates' && (
-                        <div className="glass-card p-10 text-center animate-fade-in">
-                            <Users className="w-16 h-16 text-blue-200 mx-auto mb-4" />
-                            <h3 className="text-xl font-bold text-gray-800">Teammate Finder</h3>
-                            <p className="text-gray-500">Feature coming in next update.</p>
+                        <div className="animate-fade-in">
+                            <TeammateFinder />
                         </div>
                     )}
                 </div>

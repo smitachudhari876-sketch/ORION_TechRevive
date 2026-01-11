@@ -7,7 +7,9 @@
         "dev": "concurrently \"npm run server\" \"npm run client\"",
         "server": "cd server && npm run dev",
         "client": "cd client && npm run dev",
-        "start": "npm run dev"
+        "start": "npm run dev",
+        "build": "cd client && npm run build",
+        "deploy": "firebase deploy --only hosting"
     },
     "devDependencies": {
         "concurrently": "^8.2.2"

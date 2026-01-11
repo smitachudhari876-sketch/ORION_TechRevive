@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useNavigate } from 'react-router-dom';
-import api from '../../services/api';
+import { db } from '../../firebase';
+import { collection, query, onSnapshot, doc, updateDoc, orderBy } from 'firebase/firestore';
 import { ChefHat, Bell, LogOut, CheckCircle } from 'lucide-react';
 
 const StaffDashboard = () => {
@@ -10,24 +11,31 @@ const StaffDashboard = () => {
     const [orders, setOrders] = useState([]);
 
     useEffect(() => {
-        fetchOrders();
-    }, []);
+        // Real-time listener for all orders
+        const q = query(
+            collection(db, 'orders'),
+            orderBy('createdAt', 'desc')
+        );
 
-    const fetchOrders = async () => {
-        try {
-            const res = await api.get('/orders');
-            // Sort by time?
-            setOrders(res.data);
-        } catch (err) {
-            console.error(err);
-        }
-    };
+        const unsubscribe = onSnapshot(q, (snapshot) => {
+            const ords = snapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+            }));
+            setOrders(ords);
+        });
+
+        return () => unsubscribe();
+    }, []);
 
     const handleStatus = async (id, newStatus) => {
         try {
-            await api.put(`/orders/${id}`, { status: newStatus });
-            fetchOrders();
+            await updateDoc(doc(db, 'orders', id), {
+                status: newStatus,
+                updatedAt: new Date().toISOString()
+            });
         } catch (err) {
+            console.error(err);
             alert('Update failed');
         }
     };
